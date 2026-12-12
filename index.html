@@ -142,8 +142,19 @@ html[dir=ltr] .pager{flex-direction:row-reverse}
 .kr.second{background:linear-gradient(90deg,#aeb8c235,transparent)}
 .kr.third{background:linear-gradient(90deg,#bd896535,transparent)}
 .kr.me{outline:2px solid var(--gold2)}
-.kr .kaward{width:42px;min-width:42px;text-align:center;font-size:1.65rem}
+.kr .kaward{width:42px;min-width:42px;text-align:center;font-size:1.65rem;display:inline-block}
+.kr .kaward.gold{filter:none}
+.kr .kaward.silver{filter:grayscale(1) brightness(1.35)}
+.kr .kaward.bronze{filter:sepia(1) saturate(2) hue-rotate(335deg)}
 .kr .kshield{font-size:1.35rem}
+.kpodium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.kpodium .kplace{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;min-width:0}
+.kpodium .kcup{display:block;font-size:2.2rem;line-height:1.3}
+.kpodium .kcup.silver{filter:grayscale(1) brightness(1.35)}
+.kpodium .kcup.bronze{filter:sepia(1) saturate(2) hue-rotate(335deg)}
+.kpodium b,.kpodium small{display:block;overflow-wrap:anywhere}
+.kpodium small{color:var(--muted);font-size:.78rem}
+@media(max-width:420px){.kpodium{gap:4px}.kpodium .kplace{padding:8px 2px}.kpodium .kcup{font-size:1.8rem}}
 .kn{flex:1;font-weight:700}
 .kp{color:var(--gold);font-weight:800}
 .kbadge{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;margin:4px;border-radius:14px;background:#5a462812;border:1px solid var(--line);font-size:.9rem}
@@ -670,19 +681,25 @@ function kidNew(){
   KD.users.forEach(x=>x.cp=0);ksave();kidRender();toast('🏆 تم توزيع الكؤوس والميداليات بنجاح!');
 }
 function kidRender(){
-  const u=me(),rankIcons=['🏆','🥈','🥉'],rankClasses=['first','second','third'];
+  const u=me(),rankClasses=['first','second','third'],cupColors=['gold','silver','bronze'];
   const board=[...KD.users].sort((a,b)=>b.cp-a.cp||b.tp-a.tp);
+  const podium=`<div class="kpodium">${[0,1,2].map(i=>{
+    const winner=board[i];
+    const labels=['الكأس الذهبي','الكأس الفضي','الكأس البرونزي'];
+    const medals=['🥇','🥈','🥉'];
+    return `<div class="kplace"><span class="kcup ${cupColors[i]}">🏆</span><b>${labels[i]}</b><small>${winner?esc(winner.name):'بانتظار الفائز'}</small><small>${medals[i]} ${winner?ar(winner.cp)+' نقطة':'—'}</small></div>`;
+  }).join('')}</div>`;
   const rows=board.length?board.map((x,i)=>{
-    const rank=i<3?rankIcons[i]:ar(i+1);
+    const rank=i<3?`<span class="kaward ${cupColors[i]}">🏆</span>`:ar(i+1);
     const shield=x.tp>=600?'🛡️':'';
-    const medals=`${x.gold?'🏆 '+ar(x.gold):''}${x.silver?' 🥈 '+ar(x.silver):''}${x.bronze?' 🥉 '+ar(x.bronze):''}`;
+    const medals=`${x.gold?'🏆 ذهبي '+ar(x.gold):''}${x.silver?' 🥈 فضي '+ar(x.silver):''}${x.bronze?' 🥉 برونزي '+ar(x.bronze):''}`;
     return `<div class="kr ${rankClasses[i]||''}${x.id===KD.me?' me':''}">
       <b class="kaward">${rank}</b><span class="kshield">${shield}</span>
       <span class="kn">${esc(x.name)}${medals?`<small class="kbadge">${medals}</small>`:''}</span>
       <span class="kp">${ar(x.cp)} نقطة</span></div>`;
   }).join(''):'<p class="status">لا يوجد أطفال بعد، أضف أول بطل!</p>';
-  const board_html=`<h3>🏆 لوحة المنافسة</h3><div class="kb">${rows}</div>
-    <div class="kawards"><span class="kbadge">🏆 كأس ذهبي — المركز الأول</span><span class="kbadge">🥈 ميدالية فضية — المركز الثاني</span><span class="kbadge">🥉 ميدالية برونزية — المركز الثالث</span></div>
+  const board_html=`<h3>🏆 لوحة المنافسة</h3>${podium}<div class="kb">${rows}</div>
+    <div class="kawards"><span class="kbadge">🥇 ميدالية ذهبية</span><span class="kbadge">🥈 ميدالية فضية</span><span class="kbadge">🥉 ميدالية برونزية</span><span class="kbadge">🛡️ دروع الإنجاز</span></div>
     <div style="text-align:center;margin-bottom:16px"><button class="btn sm ghost" onclick="kidNew()">🏁 إنهاء المنافسة وتوزيع الجوائز</button></div>`;
   let top;
   if(u){
