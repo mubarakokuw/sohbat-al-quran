@@ -100,6 +100,17 @@ footer{text-align:center;color:#7d7265;padding:20px;font-size:.9rem}
 .edge.el{left:6px}.edge.er{right:6px}
 .inst{margin-top:6px;background:var(--sage2);color:var(--on);border:0;border-radius:20px;padding:6px 16px;font-family:inherit;font-weight:700;cursor:pointer}
 .inst[hidden]{display:none}
+.extra-book-card{max-width:760px;margin:18px auto 22px;padding:24px 18px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px #5a46281c}
+.extra-book-cover{display:block;width:min(82%,360px);max-height:570px;object-fit:contain;margin:0 auto 18px;border-radius:8px;box-shadow:0 12px 28px #33291f30}
+.extra-book-card h2{font-family:'Amiri Quran',serif;color:var(--gold);font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.8;margin:8px auto;max-width:680px}
+.extra-book-author{font-weight:800;font-size:1.25rem;color:var(--txt);margin-top:8px}
+.extra-book-dua{font-family:'Amiri',serif;font-size:1.2rem;color:var(--gold);margin:4px 0}
+.extra-book-edition{font-size:.9rem;color:var(--muted);margin:8px 0 16px}
+.extra-book-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.extra-book-actions a{text-decoration:none;display:inline-block}
+.extra-pdf-wrap{height:min(82vh,900px);min-height:520px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.extra-pdf-wrap iframe{width:100%;height:100%;border:0}
+.k-empty{margin:12px 8px 18px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card2)}
 .contact{text-align:center;padding:16px;margin-top:10px;color:var(--muted);font-size:.95rem}
 .cf{position:relative;max-width:520px;margin:10px auto 0;display:grid;gap:8px;text-align:start}
 .cf input,.cf textarea,.cf select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--gold2);background:var(--card);color:var(--txt);font-family:inherit;font-size:1rem}
@@ -206,6 +217,7 @@ input[type=number]{width:84px;background:var(--card);color:var(--txt);border:1px
   <button data-t="mem">🌙 التحفيظ</button>
   <button data-t="tafsir">📚 التفسير</button>
   <button data-t="kids">⭐ الأطفال</button>
+  <button data-t="extraBook">📘 كتاب للصغار</button>
 </nav>
 
 <main>
@@ -318,6 +330,20 @@ input[type=number]{width:84px;background:var(--card);color:var(--txt);border:1px
 <section id="kids">
   <div id="kidBox"></div>
   <p class="status" style="font-size:.85rem;opacity:.8">النقاط والترتيب محفوظة على هذا الجهاز وهذا المتصفح.</p>
+</section>
+<section id="extraBook">
+  <div class="extra-book-card">
+    <img class="extra-book-cover" src="book-cover.png" alt="غلاف كتاب أسئلة وأجوبة للصغار ولا يستغني عنها الكبار">
+    <h2>أسئلة وأجوبة للصغار ولا يستغني عنها الكبار</h2>
+    <p class="extra-book-author">تأليف سالم بن سعد الطويل</p>
+    <p class="extra-book-dua">غفر الله له ولوالديه ولمشايخه وللمسلمين أجمعين</p>
+    <p class="extra-book-edition">الطبعة الخامسة منقحة ومزيدة — ١٤٤٣هـ / ٢٠٢٢م</p>
+    <div class="extra-book-actions">
+      <a class="btn" href="questions-and-answers-for-children.pdf" target="_blank" rel="noopener">📖 قراءة الكتاب</a>
+      <a class="btn ghost" href="questions-and-answers-for-children.pdf" download>⬇️ تحميل PDF</a>
+    </div>
+  </div>
+  <div class="extra-pdf-wrap"><iframe title="قارئ الكتاب PDF" src="questions-and-answers-for-children.pdf#view=FitH" loading="lazy"></iframe></div>
 </section>
 </main>
 
@@ -697,9 +723,10 @@ function kidRender(){
       <b class="kaward">${rank}</b><span class="kshield">${shield}</span>
       <span class="kn">${esc(x.name)}${medals?`<small class="kbadge">${medals}</small>`:''}</span>
       <span class="kp">${ar(x.cp)} نقطة</span></div>`;
-  }).join(''):'<p class="status">لا يوجد أطفال بعد، أضف أول بطل!</p>';
+  }).join(''):'';
   const board_html=`<h3>🏆 لوحة المنافسة</h3>${podium}<div class="kb">${rows}</div>
     <div class="kawards"><span class="kbadge">🥇 ميدالية ذهبية</span><span class="kbadge">🥈 ميدالية فضية</span><span class="kbadge">🥉 ميدالية برونزية</span><span class="kbadge">🛡️ دروع الإنجاز</span></div>
+    ${board.length?'': '<p class="status k-empty">لا يوجد أبطال أطفال بعد، أضف أول بطل!</p>'}
     <div style="text-align:center;margin-bottom:16px"><button class="btn sm ghost" onclick="kidNew()">🏁 إنهاء المنافسة وتوزيع الجوائز</button></div>`;
   let top;
   if(u){

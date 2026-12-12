@@ -1,6 +1,6 @@
 /* عامل خدمة خفيف: الشبكة أولاً حتى تصل التحديثات دائماً، والنسخة المحفوظة عند انقطاع الاتصال فقط.
    لا يتدخل في الصوت ولا في طلبات المواقع الخارجية. */
-const C = 'sq-v2';
+const C = 'sq-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))
