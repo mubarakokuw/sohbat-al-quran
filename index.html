@@ -136,16 +136,21 @@ html[dir=ltr] .pager{flex-direction:row-reverse}
 .kadd{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:16px}
 .kadd summary{cursor:pointer;font-weight:700;color:var(--gold)}
 .kadd input{display:block;width:100%;margin:10px 0;padding:10px;border-radius:10px;border:1px solid var(--gold2);background:var(--card);color:var(--txt);font-family:inherit;font-size:1rem}
-.kavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.kavs button{font-size:1.6rem;background:var(--card);border:2px solid transparent;border-radius:12px;padding:4px 8px;cursor:pointer}
-.kavs button.on{border-color:var(--gold);background:#d3dfc8}
 .kb{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px}
-.kr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
-.kr.first{background:linear-gradient(90deg,#c9a98b40,transparent)}
+.kr{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px}
+.kr.first{background:linear-gradient(90deg,#d9b95b35,transparent);border:1px solid #c9a34a}
+.kr.second{background:linear-gradient(90deg,#aeb8c235,transparent)}
+.kr.third{background:linear-gradient(90deg,#bd896535,transparent)}
 .kr.me{outline:2px solid var(--gold2)}
-.kr b{width:34px;text-align:center;font-size:1.4rem}
+.kr .kaward{width:42px;min-width:42px;text-align:center;font-size:1.65rem}
+.kr .kshield{font-size:1.35rem}
 .kn{flex:1;font-weight:700}
 .kp{color:var(--gold);font-weight:800}
+.kbadge{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;margin:4px;border-radius:14px;background:#5a462812;border:1px solid var(--line);font-size:.9rem}
+.kawards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
+.kcrest{font-size:3rem;line-height:1.2}
+.kstats .medal-stat{font-size:.78rem}
+.kstats .medal-stat b{font-size:1.25rem}
 #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,120px);background:linear-gradient(#b2c5b1,#8fa68e);color:var(--card);font-weight:800;padding:12px 22px;border-radius:30px;box-shadow:0 8px 24px #5a46283d;z-index:200;opacity:0;pointer-events:none;max-width:92vw;text-align:center}
 #toast.go{animation:tst 3.6s forwards}
 @keyframes tst{0%{opacity:0;transform:translate(-50%,120px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,120px)}}
@@ -586,10 +591,10 @@ addEventListener('resize',()=>{if(spread()!==rw){rw=spread();if($('book').classL
 aud.addEventListener('play',()=>{if(mRun||!$('mAud').paused)memStop()});
 $('mAud').addEventListener('play',()=>{if(!aud.paused)aud.pause()});
 
-/* الأطفال: حسابات ونقاط ونجوم وكأس */
-const KEY='kidsData',GOAL=3,AVS=['🦁','🐰','🐼','🦊','🐯','🐨','🐸','🦄','🐧','🐱','🐶','🐢'];
+/* الأطفال: حسابات ونقاط وكؤوس وميداليات ودروع */
+const KEY='kidsData',GOAL=3;
 const LV=[[0,'بذرة 🌱'],[100,'برعم 🌿'],[300,'زهرة 🌸'],[600,'بطل القرآن 🛡️'],[1000,'نجم القرآن 🌟']];
-let KD={users:[],me:null},selAv=AVS[0],rt=null;
+let KD={users:[],me:null},rt=null;
 try{KD=JSON.parse(localStorage.getItem(KEY))||KD}catch(e){}
 const ksave=()=>{try{localStorage.setItem(KEY,JSON.stringify(KD))}catch(e){}};
 const me=()=>KD.users.find(u=>u.id===KD.me);
@@ -645,7 +650,7 @@ function kidAdd(){
   const n=$('kName').value.trim(),p=nd($('kPin').value.trim());
   if(!n){toast('اكتب اسم الطفل');return}
   if(p&&!/^\d{4}$/.test(p)){toast('الرقم السري ٤ أرقام');return}
-  const u={id:'u'+Date.now(),name:n,av:selAv,pin:p,tp:0,cp:0,cups:0,streak:0};
+  const u={id:'u'+Date.now(),name:n,pin:p,tp:0,cp:0,cups:0,gold:0,silver:0,bronze:0,streak:0};
   KD.users.push(u);KD.me=u.id;ksave();kidRender();
 }
 function kidDel(){
@@ -653,33 +658,58 @@ function kidDel(){
   if(u&&confirm('حذف حساب '+u.name+' ونقاطه نهائياً؟')){KD.users=KD.users.filter(x=>x!==u);KD.me=null;ksave();kidRender()}
 }
 function kidNew(){
-  const b=[...KD.users].sort((a,c)=>c.cp-a.cp)[0];
-  if(!b||b.cp<=0){toast('لا توجد نقاط بعد في هذه المنافسة');return}
-  if(!confirm('سيتوّج '+b.name+' بالكأس 🏆 وتبدأ منافسة جديدة من الصفر. متابعة؟'))return;
-  b.cups=(b.cups||0)+1;KD.users.forEach(x=>x.cp=0);ksave();kidRender();toast('🏆 مبروك '+b.name+'! بطل المنافسة');
+  const winners=[...KD.users].filter(x=>x.cp>0).sort((a,c)=>c.cp-a.cp||c.tp-a.tp).slice(0,3);
+  if(!winners.length){toast('لا توجد نقاط بعد في هذه المنافسة');return}
+  const message=winners.map((x,i)=>`${['🏆 الكأس الذهبي','🥈 الميدالية الفضية','🥉 الميدالية البرونزية'][i]}: ${x.name}`).join('\\n');
+  if(!confirm('نتائج المنافسة:\\n'+message+'\\n\\nتبدأ منافسة جديدة من الصفر. متابعة؟'))return;
+  winners.forEach((x,i)=>{
+    if(i===0){x.cups=(x.cups||0)+1;x.gold=(x.gold||0)+1}
+    if(i===1)x.silver=(x.silver||0)+1;
+    if(i===2)x.bronze=(x.bronze||0)+1;
+  });
+  KD.users.forEach(x=>x.cp=0);ksave();kidRender();toast('🏆 تم توزيع الكؤوس والميداليات بنجاح!');
 }
 function kidRender(){
-  const u=me(),medals=['🏆','🥈','🥉'];
+  const u=me(),rankIcons=['🏆','🥈','🥉'],rankClasses=['first','second','third'];
   const board=[...KD.users].sort((a,b)=>b.cp-a.cp||b.tp-a.tp);
-  const rows=board.length?board.map((x,i)=>`<div class="kr${i===0&&x.cp>0?' first':''}${x.id===KD.me?' me':''}"><b>${(x.cp>0&&medals[i])||ar(i+1)}</b><span class="ka">${x.av}</span><span class="kn">${esc(x.name)}${x.cups?' <small>'+'🏆'.repeat(Math.min(x.cups,5))+(x.cups>5?'+':'')+'</small>':''}</span><span class="kp">${ar(x.cp)} نقطة</span></div>`).join(''):'<p class="status">لا يوجد أطفال بعد، أضف أول بطل!</p>';
-  const board_html=`<h3>🏆 لوحة المنافسة</h3><div class="kb">${rows}</div><div style="text-align:center;margin-bottom:16px"><button class="btn sm ghost" onclick="kidNew()">🏁 إنهاء المنافسة وتتويج البطل</button></div>`;
+  const rows=board.length?board.map((x,i)=>{
+    const rank=i<3?rankIcons[i]:ar(i+1);
+    const shield=x.tp>=600?'🛡️':'';
+    const medals=`${x.gold?'🏆 '+ar(x.gold):''}${x.silver?' 🥈 '+ar(x.silver):''}${x.bronze?' 🥉 '+ar(x.bronze):''}`;
+    return `<div class="kr ${rankClasses[i]||''}${x.id===KD.me?' me':''}">
+      <b class="kaward">${rank}</b><span class="kshield">${shield}</span>
+      <span class="kn">${esc(x.name)}${medals?`<small class="kbadge">${medals}</small>`:''}</span>
+      <span class="kp">${ar(x.cp)} نقطة</span></div>`;
+  }).join(''):'<p class="status">لا يوجد أطفال بعد، أضف أول بطل!</p>';
+  const board_html=`<h3>🏆 لوحة المنافسة</h3><div class="kb">${rows}</div>
+    <div class="kawards"><span class="kbadge">🏆 كأس ذهبي — المركز الأول</span><span class="kbadge">🥈 ميدالية فضية — المركز الثاني</span><span class="kbadge">🥉 ميدالية برونزية — المركز الثالث</span></div>
+    <div style="text-align:center;margin-bottom:16px"><button class="btn sm ghost" onclick="kidNew()">🏁 إنهاء المنافسة وتوزيع الجوائز</button></div>`;
   let top;
   if(u){
     const L=lv(u.tp),nx=LV.find(x=>x[0]>u.tp),st=Math.floor(u.tp/25),n=(u.pg&&u.pg.d===today())?u.pg.l.length:0;
-    top=`<div class="kcard"><div class="kav">${u.av}</div><h3>${esc(u.name)}</h3><div>${L[1]}</div>
-    <div class="kstats"><div><b>${ar(u.tp)}</b>نقطة</div><div><b>${ar(st)}</b>نجمة</div><div><b>${ar(u.streak||0)}</b>🔥 يوم</div><div><b>${ar(u.cups||0)}</b>🏆 كأس</div></div>
+    const shield=u.tp>=600?'🛡️ درع بطل القرآن':'🛡️ درع الإنجاز';
+    top=`<div class="kcard"><div class="kcrest">${u.tp>=600?'🛡️':'🏅'}</div><h3>${esc(u.name)}</h3><div>${L[1]}</div>
+    <div class="kstats">
+      <div><b>${ar(u.tp)}</b>نقطة</div><div><b>${ar(st)}</b>نجمة</div>
+      <div><b>${ar(u.streak||0)}</b>🔥 يوم</div><div><b>${ar(u.cups||0)}</b>🏆 كأس ذهبي</div>
+      <div class="medal-stat"><b>${ar(u.gold||0)}</b>🏆 ذهبي</div>
+      <div class="medal-stat"><b>${ar(u.silver||0)}</b>🥈 فضي</div>
+      <div class="medal-stat"><b>${ar(u.bronze||0)}</b>🥉 برونزي</div>
+      <div class="medal-stat"><b>🛡️</b>درع</div>
+    </div>
+    <div class="kawards"><span class="kbadge">${shield}</span><span class="kbadge">🏆 ${ar(u.cups||0)} كؤوس ذهبية</span><span class="kbadge">🥈 ${ar(u.silver||0)} فضية</span><span class="kbadge">🥉 ${ar(u.bronze||0)} برونزية</span></div>
     <div class="kst">${'⭐'.repeat(Math.min(st,15))}</div>
     <div class="kgoal">وردك اليوم: ${ar(Math.min(n,GOAL))} من ${ar(GOAL)} صفحات<div class="kbar"><i style="width:${Math.min(100,n/GOAL*100)}%"></i></div></div>
     ${nx?`<small>باقي ${ar(nx[0]-u.tp)} نقطة لتصبح «${nx[1]}»</small><br>`:''}
     <button class="btn sm ghost" onclick="kidOut()">تبديل الطفل</button> <button class="btn sm ghost" onclick="kidDel()">حذف الحساب</button></div>
-    <ul class="kway"><li>📖 اقرأ في «المصحف»: كل صفحة تبقى مفتوحة ١٥ ثانية = ٥ نقاط</li><li>🎯 ٣ صفحات في اليوم = وردك اليوم، ومكافأة ١٥ نقطة</li><li>🌙 أتمّ مقطعاً في «التحفيظ»: ٣ نقاط لكل آية، والضعف مع إخفاء النص</li><li>🔥 كل يوم متتابع يزيد المكافأة</li><li>⭐ نجمة جديدة مع كل ٢٥ نقطة</li></ul>`;
+    <ul class="kway"><li>📖 اقرأ في «المصحف»: كل صفحة تبقى مفتوحة ١٥ ثانية = ٥ نقاط</li><li>🎯 ٣ صفحات في اليوم = وردك اليوم، ومكافأة ١٥ نقطة</li><li>🌙 أتمّ مقطعاً في «التحفيظ»: ٣ نقاط لكل آية، والضعف مع إخفاء النص</li><li>🔥 كل يوم متتابع يزيد المكافأة</li><li>⭐ نجمة جديدة مع كل ٢٥ نقطة</li><li>🛡️ اجمع النقاط لفتح دروع الإنجاز</li></ul>`;
   }else{
-    top=`<h3>من سيقرأ اليوم؟</h3><div class="kpro">${KD.users.map(x=>`<button onclick="kidIn('${x.id}')"><span class="ka">${x.av}</span>${esc(x.name)}</button>`).join('')}</div>
-    <details class="kadd"${KD.users.length?'':' open'}><summary>➕ إضافة طفل جديد</summary>
-    <input id="kName" maxlength="20" placeholder="اسم الطفل">
-    <div class="kavs">${AVS.map(a=>`<button class="${a===selAv?'on':''}" onclick="selAv='${a}';document.querySelectorAll('.kavs button').forEach(b=>b.classList.toggle('on',b.textContent===selAv))">${a}</button>`).join('')}</div>
-    <input id="kPin" maxlength="4" inputmode="numeric" placeholder="رقم سري (اختياري، ٤ أرقام)">
-    <button class="btn sm" onclick="kidAdd()">حفظ</button></details>`;
+    top=`<h3>من سيقرأ اليوم؟</h3>
+      <details class="kadd"${KD.users.length?'':' open'}><summary>➕ إضافة طفل جديد</summary>
+      <input id="kName" maxlength="20" placeholder="اسم الطفل">
+      <input id="kPin" maxlength="4" inputmode="numeric" placeholder="رقم سري (اختياري، ٤ أرقام)">
+      <button class="btn sm" onclick="kidAdd()">حفظ</button></details>
+      ${KD.users.length?`<div class="kpro">${KD.users.map(x=>`<button onclick="kidIn('${x.id}')"><span class="kcrest">${x.tp>=600?'🛡️':'🏅'}</span>${esc(x.name)}</button>`).join('')}</div>`:''}`;
   }
   $('kidBox').innerHTML=top+board_html;
 }
