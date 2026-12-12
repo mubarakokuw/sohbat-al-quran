@@ -45,6 +45,8 @@ header p{color:var(--muted)}
 nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}
 nav button{background:var(--card2);color:var(--txt);border:1.5px solid var(--line);padding:10px 28px;border-radius:30px;cursor:pointer;font-weight:700}
 nav button.on{background:linear-gradient(#b2c5b1,#8fa68e);color:var(--card);border-color:var(--gold)}
+nav button.book-nav{font-family:'Amiri',serif;font-size:clamp(.88rem,1.8vw,1.08rem);font-weight:800;padding:11px 20px;border:2px solid var(--gold);background:linear-gradient(135deg,#f8efd9,#e7d7b8);color:#365b48;box-shadow:0 4px 14px #5a46282a;max-width:390px;line-height:1.45}
+nav button.book-nav.on{background:linear-gradient(135deg,#b2c5b1,#8fa68e);color:var(--card)}
 main{max-width:1000px;margin:0 auto;padding:0 14px 60px}
 section{display:none}section.on{display:block}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;background:var(--card2);border:1px solid var(--line);padding:12px;border-radius:16px;margin-bottom:16px}
@@ -101,7 +103,7 @@ footer{text-align:center;color:#7d7265;padding:20px;font-size:.9rem}
 .inst{margin-top:6px;background:var(--sage2);color:var(--on);border:0;border-radius:20px;padding:6px 16px;font-family:inherit;font-weight:700;cursor:pointer}
 .inst[hidden]{display:none}
 .extra-book-card{max-width:760px;margin:18px auto 22px;padding:24px 18px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px #5a46281c}
-.extra-book-cover{display:block;width:min(82%,360px);max-height:570px;object-fit:contain;margin:0 auto 18px;border-radius:8px;box-shadow:0 12px 28px #33291f30}
+.extra-book-cover{display:block;width:min(48%,220px);max-height:350px;object-fit:contain;margin:0 auto 14px;border-radius:8px;box-shadow:0 10px 24px #33291f30}
 .extra-book-card h2{font-family:'Amiri Quran',serif;color:var(--gold);font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.8;margin:8px auto;max-width:680px}
 .extra-book-author{font-weight:800;font-size:1.25rem;color:var(--txt);margin-top:8px}
 .extra-book-dua{font-family:'Amiri',serif;font-size:1.2rem;color:var(--gold);margin:4px 0}
@@ -217,7 +219,7 @@ input[type=number]{width:84px;background:var(--card);color:var(--txt);border:1px
   <button data-t="mem">🌙 التحفيظ</button>
   <button data-t="tafsir">📚 التفسير</button>
   <button data-t="kids">⭐ الأطفال</button>
-  <button data-t="extraBook">📘 كتاب للصغار</button>
+  <button class="book-nav" data-t="extraBook">📘 أسئلة وأجوبة للصغار ولا يستغني عنها الكبار</button>
 </nav>
 
 <main>
