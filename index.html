@@ -66,6 +66,11 @@ label{font-size:.95rem;color:var(--muted)}
 .player{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center;margin-bottom:16px}
 .player h3{font-family:'Amiri Quran',serif;color:var(--gold);font-size:1.8rem}
 audio{width:100%;margin:10px 0;border-radius:30px}
+#listen [hidden]{display:none!important}
+#listenVideo iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#202521;margin:10px auto}
+#listenVideo a,#lSources a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+#lSources{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+#lSources a+a{margin-inline-start:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .grid button{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;font-family:'Amiri',serif;font-size:1.1rem}
 .grid button:hover,.grid button.on{background:var(--sage2);color:var(--on)}
@@ -240,7 +245,13 @@ input[type=number]{width:84px;background:var(--card);color:var(--txt);border:1px
   </div>
   <div class="player">
     <h3 id="nowPlaying">اختر سورة للاستماع</h3>
-    <audio id="aud" controls></audio>
+    <audio id="aud" controls preload="none"></audio>
+    <div id="listenVideo" hidden>
+      <iframe id="listenFrame" title="تلاوة من القناة الرسمية" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
+      <p><a id="listenVideoLink" target="_blank" rel="noopener noreferrer">شاهد التلاوة على يوتيوب</a></p>
+    </div>
+    <p class="status" id="lAvailability" hidden></p>
+    <p id="lSources" hidden><a id="lPrimarySource" target="_blank" rel="noopener noreferrer"></a><a id="lAudioSource" target="_blank" rel="noopener noreferrer" hidden></a></p>
     <div class="status" id="lStatus"></div>
     <button class="btn sm" onclick="stepListen(-1)">→ السابقة</button>
     <button class="btn sm" onclick="stepListen(1)">التالية ←</button>
@@ -390,7 +401,23 @@ const RECITERS=[
  {n:'أنس العمادي',s:null,e:null},
  {n:'محمد أيوب',s:null,e:'Muhammad_Ayyoub_128kbps'},
  {n:'عبدالبديع غيلان',s:'https://cdn.mp3quran.net/download/audio/abdulbadi-ghailan/r1/',e:null},
- {n:'محمد صديق المنشاوي',s:'https://cdn.mp3quran.net/download/audio/muhammad-minshawi/r1/',e:'Minshawy_Murattal_128kbps'}
+ {n:'محمد صديق المنشاوي',s:'https://cdn.mp3quran.net/download/audio/muhammad-minshawi/r1/',e:'Minshawy_Murattal_128kbps'},
+ // المصاحف الجديدة: يتم بث الصوت من مصدره ولا تخزن ملفات MP3 في الموقع.
+ {n:'علي جابر',s:'https://cdn.mp3quran.net/audio/ali-jaber/r1/',e:'Ali_Jaber_64kbps',
+  source:'MP3Quran',sourceUrl:'https://www.mp3quran.net/ar/a_jbr/'},
+ {n:'أحمد المزجاجي',s:null,e:null,listenOnly:true,l:new Set([17,18,19,78]),
+  videos:{17:'EmAVKLo0Zx8',18:'dQozHE7lX4Q',19:'Zid3hOS1a9U',78:'Myit6wQHsTs'},
+  source:'القناة الرسمية',sourceUrl:'https://www.youtube.com/channel/UC_qpxr82TBH4xgCGp05bhxg'},
+ {n:'علي الحذيفي',s:'https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/',e:'Hudhaify_128kbps',
+  source:'MP3Quran',sourceUrl:'https://www.mp3quran.net/ar/hthfi/'},
+ {n:'سلمان العتيبي',s:'https://cdn.mp3quran.net/audio/salman-otaibi/r1/',e:null,listenOnly:true,
+  l:new Set([1,2,3,10,11,14,19,23,25,32,36,38,39,40,46,48,50,52,55,56,58,59,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]),
+  source:'MP3Quran',sourceUrl:'https://www.mp3quran.net/ar/salman/'},
+ {n:'محمد البخيت — القراءة النجدية',s:'https://cdn.mp3quran.net/audio/muhammad-bukhait/r1/',e:null,listenOnly:true,
+  source:'مداد — المصحف الكامل',sourceUrl:'https://midad.com/collection/463396',
+  audioSource:'MP3Quran — مصدر البث',audioSourceUrl:'https://cdn.mp3quran.net/audio/muhammad-bukhait/r1/'},
+ {n:'فهد واصل المطيري',s:'https://archive.org/download/quran-fahad-wasel-almutairi-murattal/',e:null,listenOnly:true,
+  source:'زادنا',sourceUrl:'https://zadna.app/reciters/fahad-almutairi-murattal/'}
 ];
 fetch('https://mp3quran.net/api/v3/reciters?language=ar').then(r=>r.json()).then(d=>{
   [[7,/وديع/],[8,/العمادي/],[9,/محمد\s*[أا]يوب/]].forEach(([i,re])=>{
@@ -400,9 +427,12 @@ fetch('https://mp3quran.net/api/v3/reciters?language=ar').then(r=>r.json()).then
     RECITERS[i].s=m.server.replace(/\/?$/,'/');
     if(m.surah_list&&m.surah_total<114)RECITERS[i].l=new Set(m.surah_list.split(',').map(Number));
   });
+  updateListenGrid();
 }).catch(()=>{});
 const recOpts=RECITERS.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
-$('lReciter').innerHTML=recOpts;$('mReciter').innerHTML=recOpts;
+// القراء المضافون الذين تتوفر لهم سور كاملة فقط لا يظهرون في التحفيظ آيةً بآية.
+const ayahRecOpts=RECITERS.map((r,i)=>r.listenOnly?'':`<option value="${i}">${r.n}</option>`).join('');
+$('lReciter').innerHTML=recOpts;$('mReciter').innerHTML=ayahRecOpts;
 $('mReciter').value=4;
 
 /* التبويبات */
@@ -443,7 +473,7 @@ async function init(){
   const opts=SURAHS.map(s=>`<option value="${s.number}">${s.number}. ${s.name}</option>`).join('');
   $('rSurah').innerHTML=opts;$('mSurah').innerHTML=opts;$('bSurah').innerHTML=opts;
   $('lGrid').innerHTML=SURAHS.map(s=>`<button data-n="${s.number}" onclick="playSurah(${s.number})">${s.name}<small>${s.numberOfAyahs} آية • ${s.revelationType==='Meccan'?'مكية':'مدنية'}</small></button>`).join('');
-  loadRead(1);setMemSurah(1);
+  updateListenGrid();loadRead(1);setMemSurah(1);
 }
 init();
 
@@ -469,18 +499,78 @@ function readAyah(s,a,el){ /* اضغط على آية لسماعها */
 
 /* الاستماع */
 let curL=null;const aud=$('aud');
-function playSurah(n){
-  curL=n;const r=RECITERS[$('lReciter').value];
-  if(!r.s){$('lStatus').textContent='جاري تحميل بيانات هذا القارئ، حاول بعد لحظات أو اختر قارئاً آخر.';return}
-  if(r.l&&!r.l.has(n)){$('lStatus').textContent='هذه السورة غير متوفرة لهذا القارئ، جرّب قارئاً آخر.';return}
-  aud.src=`${r.s}${pad(n)}.mp3`;aud.play().catch(()=>{});
-  $('nowPlaying').textContent=`سورة ${SURAHS[n-1].name} — ${r.n}`;$('lStatus').textContent='';
-  document.querySelectorAll('#lGrid button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+function chosenReciter(){return RECITERS[+$('lReciter').value]||RECITERS[0]}
+function clearListenVideo(){
+  $('listenFrame').removeAttribute('src');$('listenVideo').hidden=true;
+  $('listenVideoLink').removeAttribute('href');
 }
-function stepListen(d){let n=(curL||0)+d;const r=RECITERS[$('lReciter').value];while(n>=1&&n<=114&&r.l&&!r.l.has(n))n+=d;if(n>=1&&n<=114)playSurah(n)}
-aud.onended=()=>stepListen(1);
-aud.onerror=()=>{if(aud.src)$('lStatus').textContent='تعذر تشغيل الصوت لهذا القارئ/السورة، جرّب قارئاً آخر.'};
-$('lReciter').onchange=()=>{if(curL)playSurah(curL)};
+function clearListenAudio(){
+  aud.pause();aud.removeAttribute('src');aud.load();
+}
+function updateListenGrid(){
+  const r=chosenReciter();
+  document.querySelectorAll('#lGrid button').forEach(b=>{
+    b.hidden=!!r.l&&!r.l.has(+b.dataset.n);
+    b.classList.toggle('on',+b.dataset.n===curL);
+  });
+  const avail=$('lAvailability');
+  if(r.videos){avail.textContent='تلاوات مختارة من القناة الرسمية — ليست مصحفاً كاملاً.';avail.hidden=false}
+  else if(r.l){avail.textContent=`السور المتاحة: ${r.l.size} من 114`;avail.hidden=false}
+  else if(r.source){avail.textContent='المصحف كامل — 114 سورة';avail.hidden=false}
+  else{avail.textContent='';avail.hidden=true}
+  const links=$('lSources'),primary=$('lPrimarySource'),extra=$('lAudioSource');
+  links.hidden=!r.sourceUrl;
+  if(r.sourceUrl){primary.href=r.sourceUrl;primary.textContent=r.source}
+  else{primary.removeAttribute('href');primary.textContent=''}
+  extra.hidden=!r.audioSourceUrl;
+  if(r.audioSourceUrl){extra.href=r.audioSourceUrl;extra.textContent=r.audioSource}
+  else{extra.removeAttribute('href');extra.textContent=''}
+}
+function playSurah(n){
+  const r=chosenReciter(),surah=SURAHS[n-1];
+  if(!surah)return;
+  if(r.l&&!r.l.has(n)){$('lStatus').textContent='هذه السورة غير متوفرة لهذا القارئ، جرّب قارئاً آخر.';return}
+  if(r.videos){
+    const video=r.videos[n];if(!video)return;
+    memStop();bookStop();document.querySelectorAll('audio').forEach(a=>a.pause());
+    clearListenAudio();aud.hidden=true;
+    $('listenVideo').hidden=false;
+    $('listenFrame').src=`https://www.youtube-nocookie.com/embed/${video}?autoplay=1&rel=0`;
+    $('listenVideoLink').href=`https://www.youtube.com/watch?v=${video}`;
+  }else{
+    clearListenVideo();aud.hidden=false;
+    if(!r.s){$('lStatus').textContent='جاري تحميل بيانات هذا القارئ، حاول بعد لحظات أو اختر قارئاً آخر.';return}
+    aud.src=`${r.s}${pad(n)}.mp3`;aud.play().catch(()=>{});
+  }
+  curL=n;
+  $('nowPlaying').textContent=`سورة ${surah.name} — ${r.n}`;$('lStatus').textContent='';
+  updateListenGrid();
+}
+function stepListen(d){
+  let n=(curL||0)+d;const r=chosenReciter();
+  while(n>=1&&n<=114&&r.l&&!r.l.has(n))n+=d;
+  if(n>=1&&n<=114)playSurah(n);
+}
+aud.onended=()=>{if(!chosenReciter().videos)stepListen(1)};
+aud.onerror=()=>{if(aud.getAttribute('src'))$('lStatus').textContent='تعذر تشغيل الصوت لهذا القارئ/السورة، جرّب قارئاً آخر.'};
+$('lReciter').onchange=()=>{
+  const r=chosenReciter(),previous=curL;
+  clearListenVideo();clearListenAudio();aud.hidden=!!r.videos;
+  curL=null;$('nowPlaying').textContent='اختر سورة للاستماع';$('lStatus').textContent='';
+  updateListenGrid();
+  // لا يتم تحميل مشغل خارجي حتى يختار المستخدم تلاوة.
+  if(!r.videos&&previous&&(!r.l||r.l.has(previous)))playSurah(previous);
+};
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.t!=='listen'&&!$('listenVideo').hidden){
+    clearListenVideo();curL=null;$('nowPlaying').textContent='اختر سورة للاستماع';updateListenGrid();
+  }
+}));
+document.addEventListener('play',e=>{
+  if(e.target!==aud&&e.target.tagName==='AUDIO'&&!$('listenVideo').hidden){
+    clearListenVideo();curL=null;$('nowPlaying').textContent='اختر سورة للاستماع';updateListenGrid();
+  }
+},true);
 
 /* التحفيظ */
 let mS=1,mA=[],mIdx=0,mRep=0,mRun=false;
@@ -584,7 +674,7 @@ async function turn(d){
   await fill(fw?PR:PL,fw?n:n+1);
   fl.remove();cur=n;info();busy=false;
 }
-$('bReciter').innerHTML=recOpts;$('bReciter').value=4;
+$('bReciter').innerHTML=ayahRecOpts;$('bReciter').value=4;
 let dragged=false;
 function bookAyah(el){
   if(dragged)return;
@@ -859,8 +949,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bookActive)bookStop
 /* الواجهة العربية / English */
 window.LANG='ar';try{window.LANG=localStorage.getItem('lang')||'ar'}catch(e){}
 const LVEN={'بذرة 🌱':'Seed 🌱','برعم 🌿':'Sprout 🌿','زهرة 🌸':'Flower 🌸','بطل القرآن 🛡️':'Quran Hero 🛡️','نجم القرآن 🌟':'Quran Star 🌟'};
-const RCEN={'عبدالباسط عبد الصمد':'Abdul Basit Abdus-Samad','محمود خليل الحصري':'Mahmoud Khalil Al-Husary','ياسر الدوسري':'Yasser Al-Dosari','سعد الغامدي':'Saad Al-Ghamdi','مشاري العفاسي':'Mishary Alafasy','عبدالرحمن السديس':'Abdul Rahman Al-Sudais','سعود الشريم':'Saud Al-Shuraim','وديع اليمني':'Wadee Al-Yamani','أنس العمادي':'Anas Al-Emadi','محمد أيوب':'Muhammad Ayyub','عبدالبديع غيلان':'Abdulbadie Ghilan','محمد صديق المنشاوي':'Muhammad Siddiq Al-Minshawi'};
+const RCEN={'عبدالباسط عبد الصمد':'Abdul Basit Abdus-Samad','محمود خليل الحصري':'Mahmoud Khalil Al-Husary','ياسر الدوسري':'Yasser Al-Dosari','سعد الغامدي':'Saad Al-Ghamdi','مشاري العفاسي':'Mishary Alafasy','عبدالرحمن السديس':'Abdul Rahman Al-Sudais','سعود الشريم':'Saud Al-Shuraim','وديع اليمني':'Wadee Al-Yamani','أنس العمادي':'Anas Al-Emadi','محمد أيوب':'Muhammad Ayyub','عبدالبديع غيلان':'Abdulbadie Ghilan','محمد صديق المنشاوي':'Muhammad Siddiq Al-Minshawi','علي جابر':'Ali Jaber','أحمد المزجاجي':'Ahmed Al-Mazjaji','علي الحذيفي':'Ali Al-Hudhaifi','سلمان العتيبي':'Salman Al-Otaibi','محمد البخيت — القراءة النجدية':'Muhammad Al-Bukhait — Najdi style','فهد واصل المطيري':'Fahad Wasel Al-Mutairi'};
 const EN=Object.assign({},LVEN,RCEN,{
+'تلاوات مختارة من القناة الرسمية — ليست مصحفاً كاملاً.':'Selected recitations from the official channel — not a complete Quran.',
+'المصحف كامل — 114 سورة':'Complete Quran — 114 surahs',
+'القناة الرسمية':'Official channel','شاهد التلاوة على يوتيوب':'Watch on YouTube',
+'تلاوة من القناة الرسمية':'Recitation from the official channel',
+'مداد — المصحف الكامل':'Midad — complete Quran','MP3Quran — مصدر البث':'MP3Quran — audio source','زادنا':'Zadna',
 '🤲 الأذكار':'🤲 Adhkar','أذكار الصباح':'Morning adhkar','أذكار المساء':'Evening adhkar','أذكار الصباح والمساء وفضائلها':'Morning and evening adhkar with their virtues','بصوت الشيخ مشاري العفاسي':'Recited by Sheikh Mishary Alafasy','٢١ دقيقة':'21 minutes','٤١ دقيقة':'41 minutes',
 'ادخل':'Enter','القرآن الكريم':'The Holy Quran','اقرأ • استمع • احفظ':'Read • Listen • Memorize','📲 ثبّت التطبيق':'📲 Install app',
 '📖 القراءة':'📖 Read','📜 المصحف':'📜 Mushaf','📚 التفسير':'📚 Tafsir','🎧 الاستماع':'🎧 Listen','🌙 التحفيظ':'🌙 Memorize','⭐ الأطفال':'⭐ Kids',
@@ -899,6 +994,7 @@ const EN=Object.assign({},LVEN,RCEN,{
 });
 const RCRE=new RegExp(Object.keys(RCEN).join('|'),'g');
 const SUB=[
+[/^السور المتاحة: (\d+) من 114$/,'Available surahs: $1 of 114'],
 [/^\+(\S+) نقطة /,'+$1 points '],
 [/لقراءة صفحة (\S+)/,'for reading page $1'],
 [/ وإتمام وردك اليوم 🎉/,' and completing your daily wird 🎉'],
@@ -914,7 +1010,7 @@ const SUB=[
 [/^صفحة (\S+) من (\S+)$/,'Page $1 of $2'],
 [/^(\S+) آية • مكية$/,'$1 ayahs • Meccan'],
 [/^(\S+) آية • مدنية$/,'$1 ayahs • Medinan'],
-[/^سورة (.+) — (.+)$/,(m,a,b)=>`Surah ${sn()[a.trim()]||a} — ${RCEN[b]||b}`],
+[/^سورة (.+?) — (.+)$/,(m,a,b)=>`Surah ${sn()[a.trim()]||a} — ${RCEN[b]||b}`],
 [/^(\d+)\. (.+)$/,(m,n,a)=>sn()[a]?`${n}. ${sn()[a]}`:m],
 [/^وردك اليوم: (\S+) من (\S+) صفحات$/,"Today's wird: $1 of $2 pages"],
 [/^باقي (\S+) نقطة لتصبح «(.+)»$/,(m,n,l)=>`${n} more points to become “${LVEN[l]||l}”`],
